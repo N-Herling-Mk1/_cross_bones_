@@ -1,0 +1,110 @@
+/* CROSSBONES shared page styles: dark panels on the splash tokens (assets/splash.css: --orb --stm --exo --sp-orange --sp-faint).
+   Used by layout, plan and the five workstream pages. The Overview (panel.html) keeps its own inline styles. */
+:root { --xb: #39ff14; --xb-glow: rgba(57,255,20,.55); --xb-card: rgba(4, 18, 12, .82); --xb-border: rgba(57,255,20,.22);
+        --ok: #39ff14; --warn: #ffb020; --plan: #5f8f9c; }
+.xb { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 0 44px 64px; }
+.xb a { color: var(--xb); text-decoration: none; }
+.xb p, .xb li { font: 300 16px/1.65 var(--exo); color: #d3efd8; max-width: 82ch; }
+.xb b { font-weight: 600; color: #fff; }
+.xb code { font: 13.5px var(--stm); color: #b6ffa6; background: rgba(57,255,20,.07); border: 1px solid rgba(57,255,20,.14); padding: 0 4px; border-radius: 3px; }
+
+.xb-hero { margin: 0 -44px 8px; padding: 36px 44px 28px; border-bottom: 1px solid var(--xb-border);
+  background: radial-gradient(ellipse at 90% 40%, rgba(57,255,20,.10), transparent 60%); }
+.xb-kick { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font: 12px/1 var(--stm); letter-spacing: .3em; text-transform: uppercase; color: var(--xb); }
+.xb-kick::before { content: ""; width: 9px; height: 9px; transform: rotate(45deg); background: var(--xb); box-shadow: 0 0 12px var(--xb); }
+.xb-hero h1 { margin: 0; font: 900 clamp(26px, 3.6vw, 42px)/1.1 var(--orb); letter-spacing: .14em; color: #fff; text-shadow: 0 0 22px var(--xb-glow); }
+.xb-hero .lede { font: 300 17px/1.6 var(--exo); color: #e0f5e3; max-width: 78ch; margin: 14px 0 0; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0 0; font: 12.5px var(--stm); color: #9fd3a8; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font: 11.5px/1.5 var(--stm); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.tag.ok   { color: #04140a; background: var(--ok); }
+.tag.warn { color: #1a1000; background: var(--warn); }
+.tag.plan { color: #cfe8ee; background: transparent; border: 1px dashed var(--plan); }
+.tag.hand { color: #1a0a00; background: var(--sp-orange); }
+
+.xb h2 { display: flex; align-items: center; gap: 14px; margin: 42px 0 16px;
+  font: 12.5px/1 var(--stm); letter-spacing: .34em; text-transform: uppercase; color: #8fd99a; }
+.xb h2::before { content: "//"; color: var(--xb); letter-spacing: .1em; }
+.xb h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--xb-border), transparent); }
+
+/* phases */
+.phase { margin: 0 0 18px; }
+.phase-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; }
+.phase-head .n { font: 700 13px/1 var(--orb); letter-spacing: .2em; color: var(--xb); }
+.phase-head .t { font: 700 15px/1 var(--orb); letter-spacing: .14em; color: #fff; }
+.phase-head .s { font: 13px var(--stm); color: #8fbf99; }
+.steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.step { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; min-width: 0;
+  background: var(--xb-card); border: 1px solid var(--xb-border); border-left: 3px solid var(--xb); border-radius: 9px; }
+.step.planned { border-left-color: var(--plan); background: rgba(4, 14, 18, .6); }
+.step.hand { border-left-color: var(--sp-orange); }
+.step .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.step .file { font: 14px var(--stm); color: #fff; overflow-wrap: anywhere; }
+.step .d { font: 300 14px/1.5 var(--exo); color: #bfe0c5; }
+.step .io { font: 12.5px/1.55 var(--stm); color: #8fd99a; }
+.step .io span { color: #5f9f6a; }
+.step .note { font: 12.5px/1.45 var(--stm); color: #ffcf7a; }
+.loop { margin: 4px 0 0; font: 13px/1.5 var(--stm); color: #8fd99a; }
+
+/* file tree + tables */
+pre.tree { margin: 0; padding: 16px 18px; overflow-x: auto; background: rgba(2, 10, 8, .85); border: 1px solid var(--xb-border); border-radius: 10px;
+  font: 13px/1.6 var(--stm); color: #c9f5d0; }
+pre.tree .c { color: #5f9f6a; }
+pre.tree .k { color: #fff; }
+pre.tree .x { color: #ffcf7a; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+table.t { width: 100%; border-collapse: collapse; font: 14px/1.45 var(--exo); color: #d3efd8; }
+table.t th { text-align: left; font: 11.5px var(--stm); letter-spacing: .16em; text-transform: uppercase; color: #8fd99a;
+  padding: 8px 10px; border-bottom: 1px solid var(--xb-border); }
+table.t td { padding: 8px 10px; border-bottom: 1px solid rgba(57,255,20,.08); vertical-align: top; }
+table.t td:first-child { font: 13.5px var(--stm); color: #fff; white-space: nowrap; }
+table.t tr.no td { color: #7f9a86; }
+table.t tr.no td:first-child { color: #9aa; text-decoration: line-through; }
+ol.run { margin: 0; padding-left: 22px; }
+ol.run li { margin: 6px 0; }
+ul.open li { margin: 6px 0; }
+.xb-foot { margin: 46px 0 0; font: 12px/1 var(--stm); letter-spacing: .2em; text-transform: uppercase; color: var(--sp-faint); }
+
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 820px) { .xb { padding: 0 18px 40px; } .xb-hero { margin: 0 -18px 8px; padding: 24px 18px 22px; } }
+
+/* status note (same look as the Overview) */
+.xb-status { margin: 18px 0 0; padding: 12px 16px; border: 1px solid rgba(255,106,0,.45); border-left: 3px solid var(--sp-orange);
+  border-radius: 8px; background: rgba(255,106,0,.06); font: 14px/1.5 var(--stm); color: #ffd2b0; max-width: 82ch; }
+
+/* workstream strip: every page in the project, current one lit */
+.xb-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+.xb-nav a { padding: 5px 10px; border: 1px solid var(--xb-border); border-radius: 5px; font: 11.5px/1 var(--stm); letter-spacing: .14em;
+  text-transform: uppercase; color: #9fd3a8; background: rgba(4,18,12,.6); }
+.xb-nav a:hover { color: #fff; border-color: var(--xb); }
+.xb-nav a[aria-current] { color: #04140a; background: var(--xb); border-color: var(--xb); }
+.xb-nav .sep { width: 1px; margin: 0 4px; background: var(--xb-border); }
+
+/* plan: one card per workstream */
+.ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.ws { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; min-width: 0;
+  background: var(--xb-card); border: 1px solid var(--xb-border); border-top: 3px solid var(--xb); border-radius: 10px; }
+.ws.planned { border-top-color: var(--plan); }
+.ws .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ws .n { font: 700 12px/1 var(--orb); letter-spacing: .2em; color: var(--xb); }
+.ws .t { font: 700 16px/1.2 var(--orb); letter-spacing: .12em; color: #fff; }
+.ws .d { font: 300 14.5px/1.55 var(--exo); color: #bfe0c5; }
+.ws ul { margin: 0; padding-left: 18px; }
+.ws li { font: 300 14px/1.5 var(--exo); color: #cfe9d4; margin: 3px 0; }
+.ws .go { margin-top: auto; font: 12.5px var(--stm); letter-spacing: .12em; text-transform: uppercase; }
+
+/* milestones */
+table.t td.st { white-space: nowrap; }
+table.t tr.done td:first-child { color: var(--xb); }
+
+/* math blocks (KaTeX auto-render) */
+.xb .eq { margin: 10px 0 14px; padding: 10px 16px; overflow-x: auto; max-width: 82ch;
+  background: rgba(2,10,8,.7); border: 1px solid rgba(57,255,20,.12); border-radius: 8px; color: #e6fbe9; }
+.xb .katex { color: #e6fbe9; font-size: 1.05em; }
+
+/* definition list for schemas and fields */
+dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; max-width: 92ch; }
+dl.kv dt { font: 13.5px var(--stm); color: #fff; }
+dl.kv dd { margin: 0; font: 300 14.5px/1.5 var(--exo); color: #cfe9d4; }
+
+@media (max-width: 600px) { dl.kv { grid-template-columns: minmax(0, 1fr); } dl.kv dd { margin-bottom: 6px; } }

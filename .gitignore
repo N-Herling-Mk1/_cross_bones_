@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+# OS
+.DS_Store
+Thumbs.db
+
+# local keys and data: never committed
+.env
+tools/crossbones_data/
+crossbones_data/
+inbox/
+# audio never goes in the repo
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg

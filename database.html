@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROSSBONES · Database | CROSSBONES</title>
+<link rel="icon" href="assets/images/favicon.ico" sizes="any">
+<link rel="stylesheet" href="assets/splash.css?v=1">
+<link rel="stylesheet" href="assets/xb.css?v=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
+</head>
+<body class="sp-page">
+<div class="xb">
+
+  <header class="xb-hero">
+    <p class="xb-kick rise" style="--d:0">CROSSBONES &middot; WS-2 &middot; database</p>
+    <h1 class="rise" style="--d:1">Database</h1>
+    <p class="lede rise" style="--d:2">MongoDB holds every song's scores, embeddings and votes so the models, the agent and the site read from one place.</p>
+    <p class="xb-status rise" style="--d:3"><b>Designed, not built.</b> Starts at M2, after the first live run.</p>
+    <nav class="xb-nav rise" style="--d:4" aria-label="CROSSBONES pages"><a href="index.html">Overview</a><a href="plan.html">Plan</a><a href="layout.html">Layout</a><span class="sep"></span><a href="models.html">Models</a><a href="database.html" aria-current="page">Database</a><a href="rag.html">RAG</a><a href="agent.html">Agent</a><a href="ui.html">UI</a></nav>
+  </header>
+
+  <h2 id="why">Where and why</h2>
+  <ul class="open">
+    <li><b>Same server, own database.</b> The local MongoDB 9.0.8 service (<code>127.0.0.1:27017</code>, set up for Project 3), database <code>crossbones</code>.
+      Not <code>crossfade</code>: the Project 3 tests drop and rebuild that one.</li>
+    <li><b>Same document shape as Project 3</b> for tracks, so CROSSFADE queries carry over.</li>
+    <li><b>No audio in the database.</b> Audio stays in the library folder or <code>inbox/</code>, referenced by path and SHA-1.
+      Mel images and feature caches are <code>.npz</code> files, also by path and hash.</li>
+    <li><b><code>log/events.jsonl</code> stays the source of record.</b> The database is the queryable view; it can be rebuilt from the log, the cache and the files.</li>
+  </ul>
+
+  <h2 id="collections">Collections</h2>
+  <table class="t">
+    <thead><tr><th>Collection</th><th>One document per</th><th>Key fields</th><th>Written by</th></tr></thead>
+    <tbody>
+      <tr><td>tracks</td><td>song (library or candidate)</td><td>artist, title, source, path, audio_sha1, duration, flags, <code>scores[]</code> (one per model + recipe: \(\bar p\), \(H\), \(I\), uncertainty)</td><td>xb_library, xb_examine</td></tr>
+      <tr><td>embeddings</td><td>track &times; model &times; recipe</td><td>track_id, model, recipe, phi (mean), pca (k dims)</td><td>xb_examine</td></tr>
+      <tr><td>windows</td><td>track &times; model &times; recipe</td><td>per-window probabilities and start times; path to the feature <code>.npz</code></td><td>xb_examine</td></tr>
+      <tr><td>votes</td><td>vote (append-only)</td><td>track_id, station_id, vote, time, rank_shown, explore, model + recipe used, session_id</td><td>site</td></tr>
+      <tr><td>stations</td><td>station</td><td>name, GMM component (mean, covariance), weights \(\hat w_k\), posterior, member count, version</td><td>xb_taste</td></tr>
+      <tr><td>artists</td><td>artist (corpus)</td><td>mbid, names, genres, links, Wikipedia summary, sources, in_library</td><td>xb_corpus</td></tr>
+      <tr><td>picks</td><td>agent pick</td><td>artist, title, reason, sources, vet verdict, status, rating</td><td>agent tools</td></tr>
+      <tr><td>profile</td><td>one document</td><td>global weights \(w_0\), stated rules, excluded artists, settings</td><td>xb_taste, agent (stated rules only)</td></tr>
+      <tr><td>sessions</td><td>agent or listening session</td><td>start, end, request, tool calls, picks, summary</td><td>agent, site</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="track">A track document</h2>
+<pre class="tree">{
+  <span class="k">"_id"</span>: ObjectId(...),
+  <span class="k">"artist"</span>: "...", <span class="k">"title"</span>: "...", <span class="k">"source"</span>: "library",          <span class="c">// library | candidate</span>
+  <span class="k">"path"</span>: "D:/Music/...", <span class="k">"audio_sha1"</span>: "...", <span class="k">"duration_s"</span>: 241.3,
+  <span class="k">"flags"</span>: ["live"],
+  <span class="k">"scores"</span>: [
+    { <span class="k">"model"</span>: "beardown_rrm", <span class="k">"recipe"</span>: "a91c…", <span class="k">"windows"</span>: 8,
+      <span class="k">"p_mean"</span>: { "blues": 0.21, "country": 0.34, ... },            <span class="c">// 10 genres</span>
+      <span class="k">"entropy"</span>: 1.62, <span class="k">"sigma"</span>: 0.08, <span class="k">"scored_at"</span>: ISODate("...") }
+  ],
+  <span class="k">"ensemble"</span>: { <span class="k">"recipe"</span>: "a91c…", <span class="k">"p_mean"</span>: {...}, <span class="k">"H"</span>: 1.71, <span class="k">"I"</span>: 0.09 },
+  <span class="k">"added_at"</span>: ISODate("...")
+}</pre>
+  <p class="loop">The example shows the shape only; values are illustrative, not real scores.</p>
+
+  <h2 id="rules">Rules</h2>
+  <ul class="open">
+    <li><b>Validators:</b> a <code>$jsonSchema</code> per collection, kept in <code>tools/db/schemas/</code> and applied by <code>xb_db.py init</code>. Dates are real <code>Date</code> values, never strings.</li>
+    <li><b>Indexes:</b> <code>tracks</code> unique on <code>audio_sha1</code>, and on <code>scores.model</code> + <code>scores.recipe</code>; <code>embeddings</code> and <code>windows</code> unique on (track_id, model, recipe);
+      <code>votes</code> on (station_id, time); <code>artists</code> unique on <code>mbid</code>.</li>
+    <li><b>Versioning:</b> the recipe hash is the SHA-1 of the feature recipe plus the librosa version. A new model or recipe adds rows; it never overwrites old ones.</li>
+    <li><b>Votes are append-only.</b> A changed mind is a new vote; the latest one counts.</li>
+    <li><b>Backups:</b> <code>mongodump --db crossbones --out backups/&lt;date&gt;</code> before any schema change or retrain.</li>
+  </ul>
+
+  <h2 id="code">xb_db.py</h2>
+  <p>One access module that every script uses, so no script talks to MongoDB directly.</p>
+  <dl class="kv">
+    <dt>init</dt><dd>create collections, apply validators and indexes; safe to run twice</dd>
+    <dt>import-json</dt><dd>load the existing <code>library.json</code>, corpus documents, <code>picks.json</code>, <code>vet.json</code>, <code>feedback.jsonl</code></dd>
+    <dt>unscored(model, recipe)</dt><dd>tracks still lacking that pair; drives resumable scoring</dd>
+    <dt>add_score / add_vote / upsert_artist</dt><dd>validated writes</dd>
+    <dt>features(model, recipe)</dt><dd>the taste model's training matrix, as numpy arrays</dd>
+    <dt>check</dt><dd>counts per collection, orphan references, documents failing validation</dd>
+  </dl>
+  <p>Settings in <code>.env</code>: <code>XB_MONGO_URI</code> (default <code>mongodb://127.0.0.1:27017</code>) and <code>XB_MONGO_DB</code> (default <code>crossbones</code>).</p>
+
+  <p class="xb-foot">CROSSBONES &middot; database &middot; Nathan &ldquo;Steve_&rdquo; Herling</p>
+</div>
+</body>
+</html>

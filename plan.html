@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROSSBONES · Plan | CROSSBONES</title>
+<link rel="icon" href="assets/images/favicon.ico" sizes="any">
+<link rel="stylesheet" href="assets/splash.css?v=1">
+<link rel="stylesheet" href="assets/xb.css?v=1">
+</head>
+<body class="sp-page">
+<div class="xb">
+
+  <header class="xb-hero">
+    <p class="xb-kick rise" style="--d:0">CROSSBONES &middot; plan &middot; Dec 4, 2026</p>
+    <h1 class="rise" style="--d:1">Plan</h1>
+    <p class="lede rise" style="--d:2">Where CROSSBONES is going, split into five workstreams. Each stream has its own page; scripts and files are on <a href="layout.html">Project layout</a>.</p>
+    <p class="xb-status rise" style="--d:3"><b>Now:</b> M0 done (offline); Dec 11: own repository, YouTube links per pick (MusicBrainz, then the YouTube API). Next: the first live run (M1) and the database (M2).</p>
+    <nav class="xb-nav rise" style="--d:4" aria-label="CROSSBONES pages"><a href="index.html">Overview</a><a href="plan.html" aria-current="page">Plan</a><a href="layout.html">Layout</a><span class="sep"></span><a href="models.html">Models</a><a href="database.html">Database</a><a href="rag.html">RAG</a><a href="agent.html">Agent</a><a href="ui.html">UI</a></nav>
+  </header>
+
+  <h2 id="idea">What it is</h2>
+  <p>The end user sees <b>auto-generated music selections</b>. Songs are scored by the BEARDOWN / FORGE genre models,
+    a <b>taste model learned from your votes</b> ranks them, and <b>stations</b> come out of the results.</p>
+  <p>The 10-genre models are the instrument, not the answer. Most songs you like score weakly on every genre, so the top genre is noise.
+    The signal is the full genre mix, how mixed a song is, how much the five models disagree, and the models' embeddings.
+    The weights that turn those into &ldquo;will I like this&rdquo; are learned: first from your library (songs you own count as likes), then from votes.</p>
+<pre class="tree"><span class="k">your library</span> ─┐                                   ┌─&gt; <span class="k">stations</span> (clusters)
+<span class="k">candidates</span>   ─┼─&gt; <span class="k">genre models (5)</span> ─&gt; features ───┼─&gt; <span class="k">taste model</span> (per station) ─&gt; ranked selections ─&gt; <span class="x">votes</span>
+<span class="k">corpus / RAG</span> ─┘    probabilities, φ, uncertainty └─&gt; <span class="k">agent</span>: finds candidates, explains picks       ▲            │
+                                                                                                    └────────────┘</pre>
+
+  <h2 id="streams">Workstreams</h2>
+  <div class="ws-grid">
+    <div class="ws planned"><div class="top"><span class="n">WS-1</span><span class="tag plan">planned</span></div>
+      <span class="t">Models</span>
+      <span class="d">Audio to trusted scores, then the taste model and stations.</span>
+      <ul><li>three checks: mel, tabular, end-to-end accuracy</li><li><code>xb_examine.py</code>: five bundles, 30 s windows, mk3 fix</li>
+        <li>library prior, Bayesian logistic per station, Thompson sampling</li><li>later: own dataset, retrain, multi-label head</li></ul>
+      <a class="go" href="models.html">Models &rarr;</a></div>
+    <div class="ws planned"><div class="top"><span class="n">WS-2</span><span class="tag plan">designed</span></div>
+      <span class="t">Database</span>
+      <span class="d">MongoDB <code>crossbones</code> on the local 9.0.8 server, separate from <code>crossfade</code>.</span>
+      <ul><li>tracks, embeddings, windows, votes, stations, artists, picks, profile, sessions</li>
+        <li>validators; every score keyed by model and recipe</li><li><code>xb_db.py</code> access layer; import existing JSON</li></ul>
+      <a class="go" href="database.html">Database &rarr;</a></div>
+    <div class="ws"><div class="top"><span class="n">WS-3</span><span class="tag ok">built</span></div>
+      <span class="t">RAG</span>
+      <span class="d">Artist corpus from MusicBrainz, Wikidata, Wikipedia; retrieval index with sources.</span>
+      <ul><li>first live corpus run</li><li>move documents into <code>artists</code></li>
+        <li>retrieval check on hand-labelled queries</li><li>retrieval over past agent sessions</li></ul>
+      <a class="go" href="rag.html">RAG &rarr;</a></div>
+    <div class="ws"><div class="top"><span class="n">WS-4</span><span class="tag ok">built</span></div>
+      <span class="t">Agent + RAG</span>
+      <span class="d">11 tools, a local Ollama agent and an MCP server, same guardrails.</span>
+      <ul><li>memory: profile, session summaries, strategy hit rates</li>
+        <li>new tools: score a track, stations, recall</li><li>must beat the plain frontier ranking on your votes</li></ul>
+      <a class="go" href="agent.html">Agent &rarr;</a></div>
+    <div class="ws planned"><div class="top"><span class="n">WS-5</span><span class="tag plan">planned</span></div>
+      <span class="t">UI</span>
+      <span class="d">Local full-stack site: Flask + MongoDB on <code>127.0.0.1</code>.</span>
+      <ul><li>player with like / dislike / skip per station (first)</li><li>picks, library map, stations, agent sessions</li>
+        <li>works on the library alone before scores exist</li></ul>
+      <a class="go" href="ui.html">UI &rarr;</a></div>
+  </div>
+
+  <h2 id="milestones">Milestones</h2>
+  <table class="t">
+    <thead><tr><th>#</th><th>Milestone</th><th>Stream</th><th>Needs</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr class="done"><td>M0</td><td>Foundations: site pages, library, corpus, RAG, tools, agent, MCP (tested offline)</td><td>3, 4</td><td>&mdash;</td><td class="st"><span class="tag ok">done</span></td></tr>
+      <tr><td>M1</td><td>First live run: library, corpus (25 seeds, then all), index, one agent session</td><td>3, 4</td><td>M0</td><td class="st"><span class="tag warn">next</span></td></tr>
+      <tr><td>M2</td><td>Database online: <code>crossbones</code> db, validators, <code>xb_db.py</code>, existing JSON imported</td><td>2</td><td>M1</td><td class="st"><span class="tag warn">next</span></td></tr>
+      <tr><td>M3</td><td>Trusted scoring: three checks pass; library scored into the database</td><td>1</td><td>M2</td><td class="st"><span class="tag plan">planned</span></td></tr>
+      <tr><td>M4</td><td>Stations and starting scores from the library</td><td>1</td><td>M3</td><td class="st"><span class="tag plan">planned</span></td></tr>
+      <tr><td>M5</td><td>Site v1: player and voting</td><td>5</td><td>M2</td><td class="st"><span class="tag plan">planned</span></td></tr>
+      <tr><td>M6</td><td>Taste model per station, Thompson sampling in the player</td><td>1, 5</td><td>M4, M5</td><td class="st"><span class="tag plan">planned</span></td></tr>
+      <tr><td>M7</td><td>Agent memory and model tools</td><td>4</td><td>M2, M3</td><td class="st"><span class="tag plan">planned</span></td></tr>
+      <tr><td>M8</td><td>Own dataset: regenerated features, retrain, multi-label head</td><td>1</td><td>M3 + votes</td><td class="st"><span class="tag plan">later</span></td></tr>
+    </tbody>
+  </table>
+  <ul class="open">
+    <li><b>In parallel:</b> M2 and M5 can run beside M3. RAG and agent work don't depend on the models until M7.</li>
+    <li><b>Timing:</b> Project 3 is due Dec 13. M1 is small; M2 onward comes after Project 3 is in.</li>
+  </ul>
+
+  <h2 id="decisions">Decisions so far</h2>
+  <table class="t">
+    <thead><tr><th>Decision</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Free sources only</td><td>MusicBrainz, Wikidata, Wikipedia, optional YouTube and Last.fm keys, local models; no per-token API billing</td></tr>
+      <tr><td>No YouTube downloads in the repo</td><td>terms of service; YouTube is optional everywhere</td></tr>
+      <tr><td>Use the whole genre mix</td><td>liked songs sit between genres; the top genre alone throws the signal away</td></tr>
+      <tr><td>Learned taste weights</td><td>library as implicit likes first, then votes; Bayesian, so uncertainty picks what to ask about</td></tr>
+      <tr><td>Stations from clusters</td><td>stations come from the music in embedding space, not hand definitions</td></tr>
+      <tr><td>Own repository (Dec 11)</td><td>the CROSSFADE repo had grown large; CROSSFADE keeps the skull-button link</td></tr>
+      <tr><td>YouTube link per pick: MusicBrainz URL relationships, then YouTube Data API (Dec 11)</td><td>two free, sanctioned sources for redundancy; no scraping</td></tr>
+      <tr><td>Separate <code>crossbones</code> db</td><td>the Project 3 tests drop and rebuild <code>crossfade</code></td></tr>
+      <tr><td>Scores keyed by model + recipe</td><td>a retrain or a feature change never mixes with old scores</td></tr>
+      <tr><td>All five bundles</td><td>a better read on model disagreement; one shared feature cache keeps it cheap</td></tr>
+      <tr><td>30-second windows for every model</td><td>training saw 30-second clips; mk3 currently squashes a full song into one image</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="open">Open questions</h2>
+  <ul class="open">
+    <li>Path of the local INFO_698_experiments checkout, and whether <code>data/raw/</code> holds <code>genres_original/</code>, both CSVs and <code>images_mel/</code>.</li>
+    <li>GPU or CPU only; librosa version on the machine against the one used for training.</li>
+    <li>Last.fm as an extra source, or MusicBrainz and Wikidata only.</li>
+    <li>Which local model drives the agent (default <code>qwen3:8b</code>).</li>
+  </ul>
+  <p>Plain-text copy of this plan: <a href="docs/CROSSBONES_PLAN.md" download>CROSSBONES_PLAN.md</a>.</p>
+
+  <p class="xb-foot">CROSSBONES &middot; plan &middot; Nathan &ldquo;Steve_&rdquo; Herling</p>
+</div>
+</body>
+</html>

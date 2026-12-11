@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROSSBONES · Models | CROSSBONES</title>
+<link rel="icon" href="assets/images/favicon.ico" sizes="any">
+<link rel="stylesheet" href="assets/splash.css?v=1">
+<link rel="stylesheet" href="assets/xb.css?v=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
+</head>
+<body class="sp-page">
+<div class="xb">
+
+  <header class="xb-hero">
+    <p class="xb-kick rise" style="--d:0">CROSSBONES &middot; WS-1 &middot; models</p>
+    <h1 class="rise" style="--d:1">Models</h1>
+    <p class="lede rise" style="--d:2">Audio to trusted scores, then a taste model and stations learned from your library and your votes.</p>
+    <p class="xb-status rise" style="--d:3"><b>Planned.</b> Waiting on: the INFO_698_experiments path, the <code>data/raw/</code> contents, and GPU / torch / librosa versions.</p>
+    <nav class="xb-nav rise" style="--d:4" aria-label="CROSSBONES pages"><a href="index.html">Overview</a><a href="plan.html">Plan</a><a href="layout.html">Layout</a><span class="sep"></span><a href="models.html" aria-current="page">Models</a><a href="database.html">Database</a><a href="rag.html">RAG</a><a href="agent.html">Agent</a><a href="ui.html">UI</a></nav>
+  </header>
+
+  <h2 id="bundles">The models</h2>
+  <p>Five BEARDOWN / FORGE bundles from <code>INFO_698_experiments/projects/genre</code>. Each is a fused network:
+    a CNN on a 128&times;128 log-mel image plus an MLP on the tabular features. Each bundle carries
+    <code>weights.pt</code>, <code>arch.json</code>, <code>scaler.json</code>, <code>label_map.json</code>,
+    <code>phi_train.npy</code> (training embeddings) and <code>ggn_eig.npz</code> (for the Laplace uncertainty).</p>
+  <table class="t">
+    <thead><tr><th>Bundle</th><th>Mark</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>beardown</td><td>mk1</td><td>gated fusion</td></tr>
+      <tr><td>beardown_rrm</td><td>mk2</td><td>mk2 reference</td></tr>
+      <tr><td>beardown_rrm_cfg12</td><td>mk2 variant</td><td>sweep config 12</td></tr>
+      <tr><td>beardown_rrm_cfg17</td><td>mk2 variant</td><td>sweep config 17</td></tr>
+      <tr><td>beardown_3sec</td><td>mk3</td><td>fused3; needs the windowing fix below</td></tr>
+    </tbody>
+  </table>
+  <p>Feature recipe (<code>features.py</code>): sample rate 22050, <code>n_fft</code> 2048, hop 512, 128 mel bands.
+    Training images were regenerated with the same code, so spectrograms match by construction.
+    The tabular features came from the Kaggle CSVs, and nothing yet checks that our extraction reproduces them.</p>
+
+  <h2 id="trust">Part 1 &middot; Trusted scoring</h2>
+  <p>Nothing gets scored into the database until three checks pass. Each writes a short report to <code>crossbones_data/checks/</code>.</p>
+  <div class="steps">
+    <div class="step planned"><div class="top"><span class="file">Check A &middot; mel</span><span class="tag plan">planned</span></div>
+      <span class="d">Run <code>validate_mel_recipe</code>: rebuild mel images from <code>genres_original/</code> and compare with <code>images_mel/</code>.</span>
+      <span class="io"><span>pass</span> max pixel difference within rounding</span></div>
+    <div class="step planned"><div class="top"><span class="file">Check B &middot; tabular</span><span class="tag plan">planned</span></div>
+      <span class="d">Extract the 57/58 tabular features from the GTZAN audio and compare each feature with the Kaggle CSVs (Step A).
+        If any fail, regenerate the tables with our extractor and retrain (Step B).</span>
+      <span class="io"><span>pass</span> per feature: correlation \(r &gt; 0.95\) and small median relative error</span></div>
+    <div class="step planned"><div class="top"><span class="file">Check C &middot; end to end</span><span class="tag plan">planned</span></div>
+      <span class="d">Held-out GTZAN tracks through the full <code>xb_examine</code> path, audio file to probabilities.</span>
+      <span class="io"><span>pass</span> each bundle reproduces its <code>metrics.json</code> test accuracy</span></div>
+  </div>
+
+  <h2 id="examine">xb_examine.py</h2>
+  <ul class="open">
+    <li><b>Imports the 698 code</b> from <code>XB_GENRE_REPO</code> (set in <code>.env</code>); nothing is copied.</li>
+    <li><b>Windows:</b> every model sees windows the length it was trained on (30 s; confirm mk3&rsquo;s from its config). mk3 currently squashes a whole song into one 128&times;128 image in full-song mode; that path is replaced.</li>
+    <li><b>Feature cache:</b> mel images and tabular features per window, computed once and shared by all five bundles, stored as <code>.npz</code> named by audio hash and recipe hash.</li>
+    <li><b>Per song and model:</b> window probabilities, song average, embedding \(\varphi\), Laplace uncertainty (closed form, from <code>ggn_eig.npz</code>), and MC dropout (\(T=30\)) for comparison.</li>
+    <li><b>Resumable:</b> asks the database which songs lack the current (model, recipe) pair and scores only those. Progress bar and a per-song log line.</li>
+  </ul>
+  <p>With \(W\) windows and \(M=5\) models, the song average and the ensemble are</p>
+  <div class="eq">$$\bar p_m = \frac{1}{W}\sum_{w=1}^{W} p_{m,w}, \qquad \bar p = \frac{1}{M}\sum_{m=1}^{M} \bar p_m .$$</div>
+  <p>The ensemble entropy splits into how mixed each model finds the song and how much the models disagree:</p>
+  <div class="eq">$$H(\bar p) = \underbrace{\frac{1}{M}\sum_{m=1}^{M} H(\bar p_m)}_{\text{mixed}} + \underbrace{I}_{\text{disagreement}}, \qquad I \ge 0 .$$</div>
+  <p>The feature vector for the taste model is</p>
+  <div class="eq">$$z = \big[\, \bar p,\; H(\bar p),\; I,\; s_W,\; \mathrm{PCA}_k(\bar\varphi) \,\big],$$</div>
+  <p>where \(s_W\) is the spread across windows and \(\mathrm{PCA}_k(\bar\varphi)\) is the song's mean embedding reduced to \(k\) dimensions (fit on the library).</p>
+
+  <h2 id="taste">Part 2 &middot; Taste and stations</h2>
+  <p><b>Starting score, before any votes.</b> Songs you own count as likes. A classifier separating library songs from candidate songs gives the log density ratio</p>
+  <div class="eq">$$s_0(z) = \log \hat f_{\text{lib}}(z) - \log \hat f_{\text{cand}}(z),$$</div>
+  <p>which is high for candidates that look like your library.</p>
+  <p><b>Stations.</b> A Gaussian mixture on \(\mathrm{PCA}_k(\bar\varphi)\) of the library; the number of stations \(K\) chosen by BIC, then named by hand.</p>
+  <p><b>Preference per station \(k\).</b> Bayesian logistic regression with the starting score as an offset:</p>
+  <div class="eq">$$P(\text{like} \mid z) = \sigma\!\big(w_k^\top z + s_0(z)\big), \qquad w_k \sim \mathcal N\!\big(w_0,\ \tau^2 I\big),$$</div>
+  <p>so a station with few votes borrows from the shared \(w_0\). The posterior is approximated by Laplace:</p>
+  <div class="eq">$$w_k \mid \mathcal D_k \approx \mathcal N\!\Big(\hat w_k,\ \big(\tau^{-2} I + \textstyle\sum_{i} \pi_i (1-\pi_i)\, z_i z_i^\top\big)^{-1}\Big), \qquad \pi_i = \sigma(\hat w_k^\top z_i + s_0(z_i)).$$</div>
+  <p><b>Choosing what to play: Thompson sampling.</b> Draw \(\tilde w_k\) from the posterior and rank candidates by
+    \(\sigma(\tilde w_k^\top z + s_0)\). Uncertain songs get played sometimes; each play is logged as exploration or not, with the rank it was shown at, so the data can be reweighted later.</p>
+  <ul class="open">
+    <li><b>Votes:</b> like \(=1\), dislike \(=0\). A skip is logged but not used as a label until there's evidence it means dislike.</li>
+    <li><b>Check:</b> held-out votes, log loss and AUC against two baselines: \(s_0\) alone, and the top-genre match.</li>
+  </ul>
+
+  <h2 id="dataset">Part 3 &middot; Own dataset</h2>
+  <ul class="open">
+    <li><b>Step B retrain</b> on tables from our own extractor, so the models no longer depend on the Kaggle CSVs.</li>
+    <li><b>Multi-label head:</b> a sigmoid head on \(\varphi\), trained with weak labels from the corpus (MusicBrainz and Wikidata genres), for songs that are several genres at once.</li>
+    <li><b>Splits by artist</b>, never by song, so no artist is in both training and test.</li>
+    <li><b>Recipe hash:</b> SHA-1 of the feature recipe plus the pinned librosa version. Every cached feature and every score carries it.</li>
+    <li>Audio stays private; features and metadata are kept.</li>
+  </ul>
+
+  <h2 id="risks">Risks</h2>
+  <ul class="open">
+    <li><b>Tabular mismatch</b> (Check B fails): then Step B comes first, before any scoring.</li>
+    <li><b>Domain shift:</b> GTZAN is old, low-fidelity audio; modern masters score differently. Learned weights absorb part of it; the multi-label head is the real fix.</li>
+    <li><b>Uncertainty barely moved across configurations</b> in the sweeps, so it can't be relied on to flag unfamiliar audio.</li>
+    <li><b>Run time on CPU:</b> roughly hours for ~900 songs &times; 5 bundles. The shared feature cache does the heavy part once.</li>
+  </ul>
+
+  <p class="xb-foot">CROSSBONES &middot; models &middot; Nathan &ldquo;Steve_&rdquo; Herling</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROSSBONES · Agent | CROSSBONES</title>
+<link rel="icon" href="assets/images/favicon.ico" sizes="any">
+<link rel="stylesheet" href="assets/splash.css?v=1">
+<link rel="stylesheet" href="assets/xb.css?v=1">
+</head>
+<body class="sp-page">
+<div class="xb">
+
+  <header class="xb-hero">
+    <p class="xb-kick rise" style="--d:0">CROSSBONES &middot; WS-4 &middot; agent + RAG</p>
+    <h1 class="rise" style="--d:1">Agent</h1>
+    <p class="lede rise" style="--d:2">An agent that searches the corpus, finds real candidate songs, explains each pick, and learns which of its strategies work for you.</p>
+    <p class="xb-status rise" style="--d:3"><b>Tools, agent and MCP server built and tested offline.</b> Memory tiers and model tools are M7.</p>
+    <nav class="xb-nav rise" style="--d:4" aria-label="CROSSBONES pages"><a href="index.html">Overview</a><a href="plan.html">Plan</a><a href="layout.html">Layout</a><span class="sep"></span><a href="models.html">Models</a><a href="database.html">Database</a><a href="rag.html">RAG</a><a href="agent.html" aria-current="page">Agent</a><a href="ui.html">UI</a></nav>
+  </header>
+
+  <h2 id="now">What exists</h2>
+  <div class="steps">
+    <div class="step"><div class="top"><span class="file">xb_tools.py &middot; 11 tools</span><span class="tag ok">built</span></div>
+      <span class="d">library_profile, library_search, corpus_search, artist_doc, frontier, fetch_artist, artist_singles, vet_track, add_pick, list_picks, record_feedback.
+        Errors come back as results, never as crashes. Full table on <a href="layout.html">Project layout</a>.</span></div>
+    <div class="step"><div class="top"><span class="file">xb_agent.py &middot; local agent</span><span class="tag ok">built</span></div>
+      <span class="d">Ollama <code>/api/chat</code> with tool calling; default <code>qwen3:8b</code>, temperature 0.3, 16k context. Transcripts saved per session.</span></div>
+    <div class="step"><div class="top"><span class="file">xb_mcp.py &middot; MCP server</span><span class="tag ok">built</span></div>
+      <span class="d">The same tools over MCP for Claude Desktop or any MCP client; works with the <code>mcp</code> package 1.x and 2.x.</span></div>
+  </div>
+
+  <h2 id="memory">Memory</h2>
+  <table class="t">
+    <thead><tr><th>Tier</th><th>Holds</th><th>Lives in</th><th>Written by</th></tr></thead>
+    <tbody>
+      <tr><td>working</td><td>the current request, tool results, plan</td><td>the model's context</td><td>the loop</td></tr>
+      <tr><td>episodic</td><td>one summary per session: request, what was tried, picks, ratings that followed</td><td><code>sessions</code> + RAG index</td><td>end of each session</td></tr>
+      <tr><td>semantic</td><td>facts about artists</td><td><code>artists</code> + RAG index</td><td>xb_corpus, fetch_artist</td></tr>
+      <tr><td>profile</td><td>learned weights, stations, stated rules (&ldquo;no live versions&rdquo;), excluded artists</td><td><code>profile</code>, <code>stations</code></td><td>votes and explicit statements only</td></tr>
+      <tr><td>procedural</td><td>which strategies produce liked picks: frontier, corpus search, station gaps</td><td><code>profile.strategy_stats</code></td><td>computed from ratings</td></tr>
+    </tbody>
+  </table>
+  <p><b>Rule:</b> the agent never writes its own guesses into the profile. Only votes and things you state change it, so a bad session can't drift your taste.</p>
+
+  <h2 id="tools">New tools</h2>
+  <dl class="kv">
+    <dt>score_track</dt><dd>a track's ensemble scores and station fit from the database (WS-1); no scoring on demand</dd>
+    <dt>station_list</dt><dd>stations with names, sizes and a few example tracks</dd>
+    <dt>station_gaps</dt><dd>where a station has few tracks or high uncertainty: where new candidates help most</dd>
+    <dt>recall</dt><dd>search past session summaries</dd>
+    <dt>remember</dt><dd>store a rule you state, word for word, in the profile</dd>
+    <dt>profile</dt><dd>read the current profile and strategy hit rates</dd>
+  </dl>
+
+  <h2 id="guard">Guardrails</h2>
+  <ul class="open">
+    <li><b>In code, not the prompt:</b> no download tool; <code>add_pick</code> refuses owned and rejected songs; call budgets per session (<code>XB_MAX_CALLS</code>, <code>XB_MAX_YT</code>).</li>
+    <li><b>Grounding:</b> song titles only from tool results; each pick carries the source URLs its reason rests on.</li>
+    <li><b>Coarse tools:</b> local 8B models plan poorly over many steps, so each tool does a whole job.</li>
+  </ul>
+
+  <h2 id="eval">How it's judged</h2>
+  <ul class="open">
+    <li><b>Like rate of agent picks</b> against the plain frontier ranking, on your ratings. If the agent doesn't beat the plain ranking, it isn't earning its place.</li>
+    <li><b>Invented songs caught</b> by <code>vet_track</code>, per session.</li>
+    <li><b>Strategy hit rates</b> over time, from the procedural memory.</li>
+  </ul>
+
+  <p class="xb-foot">CROSSBONES &middot; agent &middot; Nathan &ldquo;Steve_&rdquo; Herling</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROSSBONES · RAG | CROSSBONES</title>
+<link rel="icon" href="assets/images/favicon.ico" sizes="any">
+<link rel="stylesheet" href="assets/splash.css?v=1">
+<link rel="stylesheet" href="assets/xb.css?v=1">
+</head>
+<body class="sp-page">
+<div class="xb">
+
+  <header class="xb-hero">
+    <p class="xb-kick rise" style="--d:0">CROSSBONES &middot; WS-3 &middot; retrieval</p>
+    <h1 class="rise" style="--d:1">RAG</h1>
+    <p class="lede rise" style="--d:2">A text corpus about the artists in and around your library, and a retrieval index the agent searches. Every passage keeps its sources.</p>
+    <p class="xb-status rise" style="--d:3"><b>Built, tested offline.</b> MusicBrainz and Wikidata calls have not run live yet; that is M1.</p>
+    <nav class="xb-nav rise" style="--d:4" aria-label="CROSSBONES pages"><a href="index.html">Overview</a><a href="plan.html">Plan</a><a href="layout.html">Layout</a><span class="sep"></span><a href="models.html">Models</a><a href="database.html">Database</a><a href="rag.html" aria-current="page">RAG</a><a href="agent.html">Agent</a><a href="ui.html">UI</a></nav>
+  </header>
+
+  <h2 id="now">What exists</h2>
+  <div class="steps">
+    <div class="step"><div class="top"><span class="file">xb_corpus.py</span><span class="tag warn">untested live</span></div>
+      <span class="d">One document per seed artist. The MusicBrainz artist is pinned by one of your song titles (recording search first, artist search second),
+        then relations, tags and genres; Wikidata genres, influences, label and country; the Wikipedia summary. Builds the frontier.</span>
+      <span class="io"><span>writes</span> corpus/artists/&lt;mbid&gt;.json · index.json · frontier.json · corpus_report.txt</span></div>
+    <div class="step"><div class="top"><span class="file">xb_rag.py</span><span class="tag ok">built</span></div>
+      <span class="d">Chunks: one facts passage per artist plus 80-word Wikipedia windows overlapping by 15 words. Each chunk keeps its source URLs.
+        Embeddings from <code>all-MiniLM-L6-v2</code> (sentence-transformers); a TF-IDF fallback without it.</span>
+      <span class="io"><span>run</span> py xb_rag.py build · py xb_rag.py query "&lt;text&gt;"</span></div>
+  </div>
+
+  <h2 id="next">Next</h2>
+  <ol class="run">
+    <li><b>First live run</b> (M1): <code>py xb_corpus.py --limit 25</code>, read <code>corpus_report.txt</code> for wrong artist matches, then the full run.</li>
+    <li><b>Into the database</b> (M2): corpus documents become the <code>artists</code> collection; the vector index stays on disk, keyed by mbid.</li>
+    <li><b>Retrieval check:</b> about 20 hand-written queries (&ldquo;dark swampy country&rdquo;, &ldquo;female-fronted shoegaze&rdquo;), each with the artists that should come back. Report recall@10 for embeddings against TF-IDF.</li>
+    <li><b>Optional Last.fm:</b> similar-artist lists as one more source, if MusicBrainz and Wikidata links prove too thin.</li>
+    <li><b>Session memory</b> (with WS-4): index each agent session summary, so the agent can recall what it tried before and how it went.</li>
+  </ol>
+
+  <h2 id="limits">Known limits</h2>
+  <ul class="open">
+    <li><b>Popularity bias:</b> obscure and AI-generated artists have little or no text, so text retrieval can't find them. Audio scores (WS-1) cover that gap.</li>
+    <li><b>Text describes labels, not sound.</b> Where text similarity and audio similarity disagree is worth showing, not hiding.</li>
+    <li><b>Wikipedia text is CC BY-SA:</b> fine for a local index; not republished.</li>
+  </ul>
+
+  <p class="xb-foot">CROSSBONES &middot; rag &middot; Nathan &ldquo;Steve_&rdquo; Herling</p>
+</div>
+</body>
+</html>

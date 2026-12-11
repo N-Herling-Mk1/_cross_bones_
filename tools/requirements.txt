@@ -1,0 +1,6 @@
+# required
+numpy
+# optional: better retrieval (local embeddings; falls back to TF-IDF without it)
+sentence-transformers
+# optional: MCP server for Claude Desktop or any MCP client (1.x or 2.x)
+mcp

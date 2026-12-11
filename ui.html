@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CROSSBONES · UI | CROSSBONES</title>
+<link rel="icon" href="assets/images/favicon.ico" sizes="any">
+<link rel="stylesheet" href="assets/splash.css?v=1">
+<link rel="stylesheet" href="assets/xb.css?v=1">
+</head>
+<body class="sp-page">
+<div class="xb">
+
+  <header class="xb-hero">
+    <p class="xb-kick rise" style="--d:0">CROSSBONES &middot; WS-5 &middot; local site</p>
+    <h1 class="rise" style="--d:1">UI</h1>
+    <p class="lede rise" style="--d:2">A local site to listen, vote and see the stations. Votes are what the taste model learns from, so the player comes first.</p>
+    <p class="xb-status rise" style="--d:3"><b>Planned.</b> Starts at M5; the player can be built as soon as the database is online.</p>
+    <nav class="xb-nav rise" style="--d:4" aria-label="CROSSBONES pages"><a href="index.html">Overview</a><a href="plan.html">Plan</a><a href="layout.html">Layout</a><span class="sep"></span><a href="models.html">Models</a><a href="database.html">Database</a><a href="rag.html">RAG</a><a href="agent.html">Agent</a><a href="ui.html" aria-current="page">UI</a></nav>
+  </header>
+
+  <h2 id="stack">Stack</h2>
+  <ul class="open">
+    <li><b>Flask + pymongo</b> on <code>127.0.0.1</code> only, same pattern as the INFO 698 app. Reads and writes through <code>xb_db.py</code>.</li>
+    <li><b>Audio</b> streamed from the library folder and <code>inbox/</code>; the server only serves files whose path is in <code>tracks</code>.</li>
+    <li><b>Front end:</b> plain HTML, CSS and JavaScript in the CROSSBONES look; no build step.</li>
+    <li><b>Lives in</b> <code>app/</code>. The GitHub Pages copy of this repo stays static; the app runs only on your machine.</li>
+  </ul>
+
+  <h2 id="pages">Pages, in build order</h2>
+  <div class="steps">
+    <div class="step planned"><div class="top"><span class="file">1 &middot; Player</span><span class="tag plan">M5</span></div>
+      <span class="d">Pick a station, hear a queue, vote like / dislike / skip. Before scores exist there is one station (the whole library) with a shuffled queue, so voting starts early.</span></div>
+    <div class="step planned"><div class="top"><span class="file">2 &middot; Picks</span><span class="tag plan">M5</span></div>
+      <span class="d">The agent's vetted picks with reasons and sources, marked likely hit or exploration; rate, or send to the inbox list.</span></div>
+    <div class="step planned"><div class="top"><span class="file">3 &middot; Library map</span><span class="tag plan">M4</span></div>
+      <span class="d">Every song in 2-D (embedding reduced for display), coloured by station; click a point to play it.</span></div>
+    <div class="step planned"><div class="top"><span class="file">4 &middot; Stations</span><span class="tag plan">M4</span></div>
+      <span class="d">Name stations, see members, the station's genre mix and its learned weights.</span></div>
+    <div class="step planned"><div class="top"><span class="file">5 &middot; Agent</span><span class="tag plan">M7</span></div>
+      <span class="d">Send a request, watch the tool calls, read past sessions.</span></div>
+  </div>
+
+  <h2 id="api">API</h2>
+  <dl class="kv">
+    <dt>GET /api/stations</dt><dd>stations with sizes</dd>
+    <dt>GET /api/queue?station=&amp;n=</dt><dd>next tracks, chosen by Thompson sampling once the taste model exists; each carries rank and explore flag</dd>
+    <dt>GET /api/audio/&lt;track_id&gt;</dt><dd>audio stream (range requests, so seeking works)</dd>
+    <dt>POST /api/vote</dt><dd>track_id, station_id, vote, rank_shown, explore, session_id; appended to <code>votes</code></dd>
+    <dt>GET /api/picks</dt><dd>agent picks with status</dd>
+    <dt>GET /api/map</dt><dd>2-D points with station and track ids</dd>
+    <dt>POST /api/agent</dt><dd>run one agent request; streams tool calls</dd>
+  </dl>
+
+  <h2 id="rules">Rules</h2>
+  <ul class="open">
+    <li><b>Every vote records what was shown and why</b> (rank, explore flag, model and recipe), so the taste model can correct for what it chose to play.</li>
+    <li><b>No audio leaves the machine,</b> and nothing is fetched from YouTube.</li>
+    <li><b>Progress shown</b> for anything slow: scoring runs, agent sessions, rebuilds.</li>
+  </ul>
+
+  <p class="xb-foot">CROSSBONES &middot; ui &middot; Nathan &ldquo;Steve_&rdquo; Herling</p>
+</div>
+</body>
+</html>
